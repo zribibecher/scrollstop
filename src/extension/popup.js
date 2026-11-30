@@ -172,7 +172,7 @@ function updateStats() {
 
   const activeCutoff = audit.cutoff.mobile;
   if (activeCutoff.isCutoff) {
-    hookAlert.innerHTML = `<span>⚠️ <strong>Hook Cutoff:</strong> First 3 lines / ~${activeCutoff.visibleSnippet.length} chars visible before fold</span>`;
+    hookAlert.innerHTML = `<span>⚠️ <strong>Hook Cutoff:</strong> First 3 lines / ~${Array.from(activeCutoff.visibleSnippet).length} chars visible before fold</span>`;
     hookAlert.style.borderColor = '#f59e0b';
   } else {
     hookAlert.innerHTML = `<span>✅ <strong>Above Fold:</strong> Entire post fits before fold on mobile</span>`;

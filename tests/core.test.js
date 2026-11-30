@@ -304,7 +304,7 @@ describe('ScrollStop Core - Post Structure & Organization Engine', () => {
     const audit = analyzePost(postWithLink);
 
     expect(audit.engagement.factors.linkSafety.isSafe).toBe(false);
-    expect(audit.warnings.some(w => w.includes('reach penalty'))).toBe(true);
+    expect(audit.warnings.some(w => w.includes('1st comment'))).toBe(true);
   });
 
   it('evaluates dwell time readability and conversation triggers', () => {
@@ -495,5 +495,50 @@ describe('ScrollStop Algorithm v2 — Enhanced Engagement Scoring', () => {
       const keycapsWithGap = '1️⃣ First\n2️⃣ Second\n4️⃣ Fourth';
       expect(renumberNumberedList(keycapsWithGap)).toBe('1️⃣ First\n2️⃣ Second\n3️⃣ Fourth');
     });
+  });
+});
+
+describe('P0 regressions (2026-11-30 sweep)', () => {
+  it('mobile cutoff counts code points, not UTF-16 units, for styled text', () => {
+    const boldPost = applyStyle('word '.repeat(60).trim(), 'sansBold');
+    const audit = analyzePost(boldPost);
+    const visible = Array.from(audit.cutoff.mobile.visibleSnippet).length;
+    expect(audit.cutoff.mobile.isCutoff).toBe(true);
+    expect(visible).toBeGreaterThan(140);
+    expect(visible).toBeLessThanOrEqual(MOBILE_CUTOFF_CHARS);
+    expect(audit.cutoff.mobile.visibleSnippet + audit.cutoff.mobile.hiddenSnippet).toBe(boldPost);
+  });
+
+  it('short styled post is not cut off on mobile', () => {
+    const boldPost = applyStyle('a'.repeat(150), 'sansBold'); // 150 chars, 300 UTF-16 units
+    expect(analyzePost(boldPost).cutoff.mobile.isCutoff).toBe(false);
+  });
+
+  it('markdown _italic_ leaves snake_case identifiers and URLs alone', () => {
+    expect(parseMarkdown('use my_var_name here')).toBe('use my_var_name here');
+    expect(parseMarkdown('see https://x.com/a_b_c ok')).toBe('see https://x.com/a_b_c ok');
+    expect(parseMarkdown('this is _important_ stuff')).toBe(`this is ${applyStyle('important', 'italic')} stuff`);
+  });
+
+  it('markdown code spans are not touched by italic/bold rules', () => {
+    expect(parseMarkdown('`a*b*c`')).toBe(applyStyle('a*b*c', 'monospace'));
+    expect(parseMarkdown('`**x**`')).toBe(applyStyle('**x**', 'monospace'));
+  });
+
+  it('*italic* does not eat asterisks inside URLs', () => {
+    expect(parseMarkdown('https://x.com/*a*')).toBe('https://x.com/*a*');
+  });
+
+  it('supports bold-italic via ***text*** and nested <b><i>', () => {
+    const expected = applyStyle('both', 'sansBoldItalic');
+    expect(expected).toBe('𝙗𝙤𝙩𝙝');
+    expect(parseMarkdown('***both***')).toBe(expected);
+    expect(toPlainAscii(expected)).toBe('both');
+    expect(parseHtml('<b><i>both</i></b>')).toBe(expected);
+  });
+
+  it('flags www. links as external links', () => {
+    expect(analyzePost('check www.example.com now').engagement.factors.linkSafety.isSafe).toBe(false);
+    expect(analyzePost('Version 2.0 is out. Great.').engagement.factors.linkSafety.isSafe).toBe(true);
   });
 });

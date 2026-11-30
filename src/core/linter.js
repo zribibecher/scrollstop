@@ -43,7 +43,7 @@ export function analyzePost(text = '') {
   const cutoffMetrics = calculateCutoff(text, lines);
 
   // 5. Algorithm & Engagement Health Audit
-  const hasExternalLinks = /https?:\/\/[^\s]+/i.test(text);
+  const hasExternalLinks = /(?:https?:\/\/|\bwww\.)[^\s]+/i.test(text);
 
   // Check dense paragraphs without breathing room
   const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0);
@@ -228,27 +228,40 @@ function auditMentions(text) {
 /**
  * Calculates exact "See More" cutoff point for Mobile and Desktop views.
  */
+/**
+ * Returns the UTF-16 index where a post longer than maxChars code points gets cut,
+ * snapping back to the last space if it falls after minChars code points. -1 if no cut.
+ */
+function charCutIndex(text, maxChars, minChars) {
+  const chars = Array.from(text);
+  if (chars.length <= maxChars) return -1;
+  const candidate = chars.slice(0, maxChars).join('');
+  const minIndex = chars.slice(0, minChars).join('').length;
+  const lastSpace = candidate.lastIndexOf(' ');
+  return lastSpace > minIndex ? lastSpace : candidate.length;
+}
+
 function calculateCutoff(text, lines) {
+  // All thresholds are in user-visible characters (code points). Styled Unicode letters are
+  // 2 UTF-16 units each, so text.length would cut bold-heavy posts at half the real limit.
+  // Returned cutoffIndex stays a UTF-16 index so callers can text.slice() with it.
+  const cp = (s) => Array.from(s).length;
+
   // Mobile Cutoff: 3 lines OR 210 chars
   let mobileCutoffIndex = -1;
   let mobileSnippet = text;
   let isMobileCutoff = false;
 
-  // Check 3 lines threshold
   if (lines.length > MOBILE_CUTOFF_LINES) {
     isMobileCutoff = true;
-    const firstThree = lines.slice(0, MOBILE_CUTOFF_LINES).join('\n');
-    mobileCutoffIndex = firstThree.length;
-    mobileSnippet = firstThree;
+    mobileSnippet = lines.slice(0, MOBILE_CUTOFF_LINES).join('\n');
+    mobileCutoffIndex = mobileSnippet.length;
   }
 
-  // Check character threshold
-  if (text.length > MOBILE_CUTOFF_CHARS && (!isMobileCutoff || mobileCutoffIndex > MOBILE_CUTOFF_CHARS)) {
+  const mobileCharCut = charCutIndex(text, MOBILE_CUTOFF_CHARS, 140);
+  if (mobileCharCut !== -1 && (!isMobileCutoff || cp(mobileSnippet) > MOBILE_CUTOFF_CHARS)) {
     isMobileCutoff = true;
-    // Find closest word boundary before 210 chars
-    const candidate = text.slice(0, MOBILE_CUTOFF_CHARS);
-    const lastSpace = candidate.lastIndexOf(' ');
-    mobileCutoffIndex = lastSpace > 140 ? lastSpace : MOBILE_CUTOFF_CHARS;
+    mobileCutoffIndex = mobileCharCut;
     mobileSnippet = text.slice(0, mobileCutoffIndex);
   }
 
@@ -259,16 +272,14 @@ function calculateCutoff(text, lines) {
 
   if (lines.length > DESKTOP_CUTOFF_LINES) {
     isDesktopCutoff = true;
-    const firstFive = lines.slice(0, DESKTOP_CUTOFF_LINES).join('\n');
-    desktopCutoffIndex = firstFive.length;
-    desktopSnippet = firstFive;
+    desktopSnippet = lines.slice(0, DESKTOP_CUTOFF_LINES).join('\n');
+    desktopCutoffIndex = desktopSnippet.length;
   }
 
-  if (text.length > DESKTOP_CUTOFF_CHARS && (!isDesktopCutoff || desktopCutoffIndex > DESKTOP_CUTOFF_CHARS)) {
+  const desktopCharCut = charCutIndex(text, DESKTOP_CUTOFF_CHARS, 200);
+  if (desktopCharCut !== -1 && (!isDesktopCutoff || cp(desktopSnippet) > DESKTOP_CUTOFF_CHARS)) {
     isDesktopCutoff = true;
-    const candidate = text.slice(0, DESKTOP_CUTOFF_CHARS);
-    const lastSpace = candidate.lastIndexOf(' ');
-    desktopCutoffIndex = lastSpace > 200 ? lastSpace : DESKTOP_CUTOFF_CHARS;
+    desktopCutoffIndex = desktopCharCut;
     desktopSnippet = text.slice(0, desktopCutoffIndex);
   }
 
@@ -328,10 +339,10 @@ function calculateHealthScore({
     warnings.push(`Post exceeds LinkedIn limit (${charLength}/${LINKEDIN_MAX_CHARS} chars).`);
   }
 
-  // 2. External links — 40-60% reach suppression
+  // 2. External links: widely reported (not officially confirmed) to reduce distribution
   if (hasExternalLinks) {
     score -= 30;
-    warnings.push('External link in body triggers a 40–60% reach penalty. Move link to the 1st comment!');
+    warnings.push('External link in body: creators widely report reduced reach. Move the link to the 1st comment.');
   }
 
   // 3. Dense walls of text
@@ -451,9 +462,10 @@ function calculateHealthScore({
   }
 
   // 20. Hook length bonus (well-positioned before fold)
-  if (cutoff.mobile.isCutoff && cutoff.mobile.visibleSnippet.length >= 50 && cutoff.mobile.visibleSnippet.length <= MOBILE_CUTOFF_CHARS) {
+  const hookChars = Array.from(cutoff.mobile.visibleSnippet).length;
+  if (cutoff.mobile.isCutoff && hookChars >= 50 && hookChars <= MOBILE_CUTOFF_CHARS) {
     score += 5;
-    suggestions.push(`Hook is ${cutoff.mobile.visibleSnippet.length} chars (well-positioned before fold) ✓`);
+    suggestions.push(`Hook is ${hookChars} chars (well-positioned before fold) ✓`);
   }
 
   // ── FINAL SCORE ────────────────────────────────────────────────
@@ -489,7 +501,7 @@ function calculateHealthScore({
       },
       linkSafety: {
         isSafe: !hasExternalLinks,
-        label: hasExternalLinks ? 'Link in body (−40% reach)' : 'Zero links (Full reach) ✓',
+        label: hasExternalLinks ? 'Link in body (reach risk)' : 'Zero links (Full reach) ✓',
         status: hasExternalLinks ? 'Penalty Risk' : 'Protected'
       },
       hashtags: {
