@@ -26,6 +26,14 @@ const UNICODE_RANGES = {
       'h': '\u210E'      // Planck constant symbol for mathematical italic small h
     }
   },
+  sansBoldItalic: {
+    upper: 0x1D63C - 65,  // A-Z: 𝘼-𝙕
+    lower: 0x1D656 - 97   // a-z: 𝙖-𝙯
+  },
+  serifBoldItalic: {
+    upper: 0x1D468 - 65,  // A-Z: 𝑨-𝒁
+    lower: 0x1D482 - 97   // a-z: 𝒂-𝒛
+  },
   monospace: {
     upper: 0x1D670 - 65,  // A-Z: 𝙰-𝚉
     lower: 0x1D68A - 97,  // a-z: 𝚊-𝚣
@@ -191,7 +199,7 @@ export function renumberNumberedList(text) {
 /**
  * Applies a specific Unicode style to a character or string.
  * @param {string} text - Plain text to format
- * @param {'sansBold'|'serifBold'|'italic'|'serifItalic'|'monospace'|'underline'|'strike'} style - Target style
+ * @param {'sansBold'|'serifBold'|'italic'|'serifItalic'|'sansBoldItalic'|'serifBoldItalic'|'monospace'|'underline'|'strike'} style - Target style
  * @param {object} options - Options { preserveTags: boolean }
  * @returns {string} Formatted string
  */
@@ -203,12 +211,12 @@ export function applyStyle(text, style = 'sansBold', options = {}) {
   // If preserving tags, separate hashtags and @mentions so they stay plain ASCII
   if (preserveTags) {
     // Regex splits by hashtags (#word), mentions (@word), and URLs (http...)
-    const tokenRegex = /(#[a-zA-Z0-9_\u00C0-\u017F]+|@[a-zA-Z0-9_.-]+|https?:\/\/[^\s]+|[^\s#@]+|\s+|[#@])/g;
+    const tokenRegex = /(#[a-zA-Z0-9_\u00C0-\u017F]+|@[a-zA-Z0-9_.-]+|https?:\/\/[^\s]+|www\.[^\s]+|[^\s#@]+|\s+|[#@])/g;
     const tokens = text.match(tokenRegex) || [text];
 
     return tokens.map(token => {
       // Don't format hashtags, mentions, or URLs
-      if (token.startsWith('#') || token.startsWith('@') || token.startsWith('http://') || token.startsWith('https://')) {
+      if (token.startsWith('#') || token.startsWith('@') || token.startsWith('http://') || token.startsWith('https://') || token.startsWith('www.')) {
         return token;
       }
       return convertToken(token, style);

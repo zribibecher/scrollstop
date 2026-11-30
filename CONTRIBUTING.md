@@ -63,8 +63,8 @@ src/
    - Bidirectional reverse conversion (`toPlainAscii`).
 5. Add the corresponding button in [`src/web/index.html`](src/web/index.html) and [`src/extension/popup.html`](src/extension/popup.html).
 
-### 2. Updating 360Brew Algorithm Rules
-1. Reference verified research and upstream LinkedIn engineering papers (e.g. `arXiv:2501.16450`).
+### 2. Updating Health Linter Rules
+1. Link a source for every rule in your PR (LinkedIn engineering blog, paper, or a public creator study). Label unofficial findings as heuristics in UI text; don't present them as confirmed LinkedIn behavior.
 2. Add rule checks inside `analyzePost()` in [`src/core/linter.js`](src/core/linter.js).
 3. Update the factor badges in the studio's Algorithm Coach modal in [`src/web/index.html`](src/web/index.html).
 4. Add comprehensive test coverage in [`tests/core.test.js`](tests/core.test.js).

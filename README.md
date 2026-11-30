@@ -1,16 +1,16 @@
 <div align="center">
 
 # 🛑 ScrollStop
-### The LinkedIn Post Formatter, 360Brew Algorithm Health Studio & Live Feed Simulator
+### The LinkedIn Post Formatter, Post Health Linter & Live Feed Simulator
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Tests: 41 Passing](https://img.shields.io/badge/Tests-41%20Passing-emerald?style=for-the-badge)](tests/)
+[![CI](https://img.shields.io/github/actions/workflow/status/zribibecher/scrollstop/deploy.yml?branch=main&label=tests%20%2B%20deploy&style=for-the-badge)](https://github.com/zribibecher/scrollstop/actions)
 [![Core: Zero Dependencies](https://img.shields.io/badge/Core-Zero--Dependency-purple?style=for-the-badge)](src/core/)
 [![Build: Vite](https://img.shields.io/badge/Build-Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](vite.config.js)
 [![Chrome Extension: Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-amber?style=for-the-badge)](src/extension/)
 
 **Engineered to halt the scroll and maximize LinkedIn feed reach.**  
-Format rich mathematical Unicode, auto-adjust numbered lists, optimize post layout against LinkedIn's 360Brew 150B MoE ranking model (`arXiv:2501.16450`), preserve mobile blank lines, and simulate the exact mobile "...see more" cutoff.
+Format rich mathematical Unicode, auto-adjust numbered lists, check drafts against widely reported LinkedIn reach heuristics, preserve mobile blank lines, and simulate the mobile "...see more" cutoff.
 
 [Live Demo](https://zribibecher.github.io/scrollstop/) • [Key Features](#-key-features) • [Free Deployment](#-100-free-live-deployment) • [Quickstart](#-quickstart) • [Architecture](#-architecture) • [Core API](#-core-engine-api) • [Contributing](#-contributing)
 
@@ -24,7 +24,7 @@ Writing high-performing LinkedIn posts natively is broken:
 1. **Zero Native Formatting**: LinkedIn's editor has no bold, italic, or monospace buttons. Markdown syntax (`**bold**`) renders as raw asterisks.
 2. **Collapsed Mobile Blank Lines**: Mobile apps collapse consecutive line breaks (`\n\n`), squashing structured arguments into illegible walls of text.
 3. **The 140-Character Mobile Fold**: If your opening hook isn't punchy and isolated within the first 140–210 characters, readers never click "...see more" and dwell time drops to zero.
-4. **360Brew Algorithm Penalties**: LinkedIn's 150B MoE model (`arXiv:2501.16450`) explicitly demotes shallow engagement bait ("CFBR", "Agree or disagree?"), hashtag dumps ($>5$ tags), and external links placed directly in post bodies (-40% to -60% reach penalty).
+4. **Reach Killers**: Creators widely report that engagement bait ("CFBR", "Agree or disagree?"), hashtag dumps (5+ tags) and links in the post body cut distribution. LinkedIn doesn't publish these rules, so ScrollStop flags them as heuristics, not guarantees.
 
 **ScrollStop solves all of this in one unified, client-side studio.**
 
@@ -33,7 +33,7 @@ Writing high-performing LinkedIn posts natively is broken:
 ## 🎯 Key Features
 
 ### 1. Instant Font & List Formatting (Click to Toggle)
-- **Bold (`𝗕 Bold` / `𝐁 Serif`)**: Distinct mathematical Unicode styles that pass accessibility filters. Click once to apply, click again to toggle off.
+- **Bold (`𝗕 Bold` / `𝐁 Serif`) & Bold Italic (`𝙗𝙤𝙡𝙙`)**: Mathematical Unicode styles. Click once to apply, click again to toggle off.
 - **Italic (`𝘐 Italic`) & Monospace (`𝙲 Code`)**: Highlight key lessons, quotes, and technical syntax.
 - **Underline (`U̲`) & Strikethrough (`S̶`)**: Emphasize principles or cross out outdated ideas.
 - **Bullet Point Toggling**: Click `•`, `➔`, `✔`, or `★` to apply. Click again to revert clean text. Preserves empty lines without cluttering.
@@ -41,8 +41,10 @@ Writing high-performing LinkedIn posts natively is broken:
 - **Anti-Stacking Prefix Sanitizer**: Completely prevents prefix duplication (e.g. cleans accidental `🔟🔟🔟` or `• 1.` combos).
 - **Aa Plain**: Instantly strip all Unicode styling back to raw plain ASCII.
 
-### 2. LinkedIn 360Brew Algorithm Health Linter (arXiv:2501.16450)
-- **Real-Time Health Score (0–100%)**: Evaluates drafts against confirmed ranking signals from LinkedIn's 150-billion parameter MoE feed architecture.
+> ♿ **Accessibility note:** screen readers spell out or skip mathematical Unicode letters, and LinkedIn search may not index them. Style only headers and key phrases. ScrollStop's linter warns you when styling density passes 15%.
+
+### 2. Post Health Linter
+- **Real-Time Health Score (0–100%)**: Scores drafts against commonly reported LinkedIn reach heuristics (hook length, readability, links, hashtags, engagement bait). These are community best practices, not official LinkedIn rules. Background reading: LinkedIn's [360Brew ranking-model paper](https://arxiv.org/abs/2501.16450).
 - **Shallow Bait Detection**: Flags demoted keywords like "CFBR", "comment for reach", "agree or disagree", or "drop a like".
 - **External Link Safety Guard**: Alerts when links are found in the body and suggests moving them to the first comment to avoid distribution throttling.
 - **Mobile Cutoff Calculator**: Live visual indicator tracking characters before the critical "...see more" cutoff (~140–210 characters on mobile, 300 on desktop).
@@ -51,7 +53,7 @@ Writing high-performing LinkedIn posts natively is broken:
 
 ### 3. Auto-Format & AI Formulate
 - **Auto-Format (Offline & Instant)**: Rule-based client-side organizer. Isolates your hook, splits dense text into 1–2 sentence mobile paragraphs, bolds section headers, formats bullet lists, and renumbers sequences without altering your authentic words.
-- **AI Formulate (Gemini Powered)**: Formulates rough drafts using Gemini Flash with strict 360Brew prompt constraints (hook $\le 10\text{--}12$ words, exactly 3 relevant hashtags, and substantive closing questions that trigger multi-sentence discussions).
+- **AI Formulate (Gemini Powered)**: Formulates rough drafts using Gemini Flash with strict formatting constraints (hook $\le 10\text{--}12$ words, exactly 3 relevant hashtags, and substantive closing questions that trigger multi-sentence discussions).
 
 ### 4. Zero-Width Mobile Spacing Preserver
 - Automatically injects invisible zero-width spaces (`\u200B`) on empty lines when copying, ensuring paragraph breaks render properly on iOS and Android LinkedIn apps.
@@ -109,7 +111,7 @@ Open **`http://localhost:3000`** in your browser.
 ```bash
 npm test
 ```
-Executes all **41 unit tests** with Vitest covering Unicode mapping, list toggles, auto-renumbering, paragraph spacing, and 360Brew compliance.
+Executes all **48 unit tests** with Vitest covering Unicode mapping, list toggles, auto-renumbering, paragraph spacing, and health-linter rules.
 
 ### 3. Build for Production
 ```bash
@@ -140,8 +142,8 @@ scrollstop/
 │   │   ├── unicode-map.js  # Unicode fonts, bullet toggling, auto-renumbering
 │   │   ├── spacer.js       # Zero-width blank line preserver (\u200B)
 │   │   ├── parser.js       # Markdown & HTML paste converter
-│   │   ├── linter.js       # 360Brew ranking signals & health coach
-│   │   ├── organizer.js    # Rule organizer & Gemini Flash 360Brew prompt
+│   │   ├── linter.js       # Reach heuristics, cutoff calculator & health coach
+│   │   ├── organizer.js    # Rule organizer & Gemini Flash prompt
 │   │   └── index.js        # Core module exports
 │   ├── web/                # Web application
 │   │   ├── index.html      # Responsive high-contrast studio layout
@@ -152,9 +154,10 @@ scrollstop/
 │       ├── popup.html      # Fast popup UI
 │       └── popup.js        # Lightweight popup script importing core engine
 ├── tests/
-│   └── core.test.js        # 41 Vitest unit tests (100% passing)
+│   └── core.test.js        # 48 Vitest unit tests
 ├── .github/workflows/
-│   └── deploy.yml          # GitHub Actions deployment to GitHub Pages
+│   ├── ci.yml              # Tests + build on pull requests
+│   └── deploy.yml          # Test, build & deploy to GitHub Pages
 ├── vite.config.js          # Vite build config with relative base ('./')
 └── tailwind.config.js      # Tailwind design system configuration
 ```
@@ -194,7 +197,7 @@ const fixed = renumberNumberedList("1. First\n4. Second\n7. Third");
 // 4. Preserve mobile line breaks
 const post = preserveLineBreaks("Hook line\n\nBody line");
 
-// 5. Run 360Brew algorithm audit
+// 5. Run the post health audit
 const audit = analyzePost(post);
 console.log(`Health Score: ${audit.score}%`);
 console.log(`Cutoff Status: ${audit.cutoff.mobileStatus}`);
